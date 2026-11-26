@@ -44,6 +44,12 @@ unauthorized(){ devices | grep -q 'unauthorized'; }
 # whole thing over the wire costs ~3x as long as filtering at the source.
 locked() { adb -s "$1" shell "dumpsys window | grep -m1 mDreamingLockscreen" 2>/dev/null | grep -q 'mDreamingLockscreen=true'; }
 
+# adb connect to an address that isn't there can hang for over a minute (a
+# saved address from another network). Never let one attempt stall the launch.
+adb_connect() { perl -e 'alarm shift; exec @ARGV' 4 adb connect "$1" >/dev/null 2>&1; }
+# Is something listening? nc gives up in 2 s instead of TCP's long timeout.
+reachable() { nc -z -G 2 "${1%:*}" "${1##*:}" >/dev/null 2>&1; }
+
 # Poll until $1 is connected, giving up after $2 tenths of a second.
 wait_connected() {
   local t="$1" n="${2:-25}" i=0
@@ -84,7 +90,7 @@ if [ -n "$serial" ]; then
     if [ "$PHONE_ADDR" = "$ip:5555" ] && connected "$ip:5555"; then
       :                                        # already armed, nothing to do
     else
-      adb connect "$ip:5555" >/dev/null 2>&1
+      adb_connect "$ip:5555"
       if wait_connected "$ip:5555" 8; then
         save_addr "$ip:5555"
       elif [ "$(adb -s "$serial" shell getprop service.adb.tcp.port 2>/dev/null | tr -d '\r')" = "5555" ]; then
@@ -103,11 +109,6 @@ if [ -n "$serial" ]; then
 fi
 
 # ------------------------------------------------------------ Wi-Fi
-if [ -z "$TARGET" ] && [ -n "$PHONE_ADDR" ]; then
-  connected "$PHONE_ADDR" || adb connect "$PHONE_ADDR" >/dev/null 2>&1
-  wait_connected "$PHONE_ADDR" 20 && { TARGET="$PHONE_ADDR"; MODE="wifi"; }
-fi
-
 # Phone hotspot: when the Mac is joined to the phone's hotspot, the phone IS
 # the router, so the default gateway is the phone. The saved home-Wi-Fi
 # address is useless there. adbd in tcpip mode listens on every interface,
@@ -115,13 +116,17 @@ fi
 if [ -z "$TARGET" ]; then
   gw="$(route -n get default 2>/dev/null | awk '/gateway:/ {print $2}')"
   if [ -n "$gw" ] && [ "$gw:5555" != "$PHONE_ADDR" ]; then
-    adb connect "$gw:5555" >/dev/null 2>&1
-    if wait_connected "$gw:5555" 15; then
+    if reachable "$gw:5555" && { connected "$gw:5555" || adb_connect "$gw:5555"; } && wait_connected "$gw:5555" 15; then
       TARGET="$gw:5555"; MODE="wifi"
     else
       adb disconnect "$gw:5555" >/dev/null 2>&1
     fi
   fi
+fi
+
+if [ -z "$TARGET" ] && [ -n "$PHONE_ADDR" ]; then
+  connected "$PHONE_ADDR" || { reachable "$PHONE_ADDR" && adb_connect "$PHONE_ADDR"; }
+  wait_connected "$PHONE_ADDR" 20 && { TARGET="$PHONE_ADDR"; MODE="wifi"; }
 fi
 
 # Last resort: the phone advertising itself via Wireless debugging
@@ -134,7 +139,7 @@ if [ -z "$TARGET" ]; then
     sleep 0.5
   done
   if [ -n "$found" ]; then
-    adb connect "$found" >/dev/null 2>&1
+    adb_connect "$found"
     wait_connected "$found" 20 && { TARGET="$found"; MODE="wifi"; save_addr "$found"; }
   fi
 fi

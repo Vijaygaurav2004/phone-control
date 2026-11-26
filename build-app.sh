@@ -6,7 +6,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 APP_NAME="Nothing Phone 3a"
 BUILD="$HERE/$APP_NAME.app"
 
-python3 "$HERE/make-icon.py"
+# The icon only needs drawing once; don't let a missing Python library block a rebuild.
+if [ ! -f "$HERE/icon.icns" ] || [ ! -f "$HERE/icon.png" ]; then
+  python3 "$HERE/make-icon.py"
+fi
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD/Contents/MacOS" "$BUILD/Contents/Resources"
