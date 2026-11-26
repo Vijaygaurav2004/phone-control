@@ -83,6 +83,15 @@ public final class Link {
         if (l != null && host != null) l.onState(connected, host);
     }
 
+    /** A third listener for the touch injector (TouchService), which answers
+     *  the lock-screen verbs — UNLOCK, PATPROBE, LOCKQ — whether or not the
+     *  main screen is open. */
+    private volatile Listener touch;
+    public void setTouchListener(Listener l) {
+        touch = l;
+        if (l != null && host != null) l.onState(connected, host);
+    }
+
     public void start(String initialHost) {
         // Several parts start the link; a caller without a saved host must not
         // wipe out the one another part already found.
@@ -300,6 +309,14 @@ public final class Link {
                 if (l != null) l.onLine(text);
                 Listener sl = side;
                 if (sl != null) sl.onLine(text);
+                Listener tl = touch;
+                if (tl != null) {
+                    tl.onLine(text);
+                } else if (text.startsWith("UNLOCK ") || text.equals("PATPROBE")) {
+                    // Nobody to draw on the lock screen. Answer here so the Mac
+                    // isn't left waiting; LOCKQ simply goes unanswered.
+                    sendLine("UNLOCK fail no-touch");
+                }
                 FrameListener fl = frameListener;
                 if (fl != null && text.startsWith("CAST")) fl.onText(text);
             } else {
@@ -360,6 +377,8 @@ public final class Link {
         if (l != null) l.onState(up, host);
         Listener sl = side;
         if (sl != null) sl.onState(up, host);
+        Listener tl = touch;
+        if (tl != null) tl.onState(up, host);
     }
 
     private static void sleep(long ms) {

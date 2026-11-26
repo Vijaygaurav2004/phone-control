@@ -40,6 +40,20 @@
               android:screenOrientation="sensorLandscape"
               android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"/>
 
+    <!-- Brings up the secure lock-screen bouncer so the injector can draw the
+         pattern the user drew on the Mac. Invisible, never in Recents, and in
+         its own (empty) task affinity so MainActivity is not brought forward.
+         No screenOrientation: translucent activities may not request one. -->
+    <activity android:name=".UnlockActivity"
+              android:exported="false"
+              android:theme="@android:style/Theme.Translucent.NoTitleBar"
+              android:excludeFromRecents="true"
+              android:noHistory="true"
+              android:taskAffinity=""
+              android:launchMode="singleTop"
+              android:showWhenLocked="true"
+              android:turnScreenOn="true"/>
+
     <!-- The injector. android:permission is what this service REQUIRES of
          whoever binds it, so only the system can — it is NOT a <uses-permission>,
          and getting that wrong means it never appears in Settings at all. -->

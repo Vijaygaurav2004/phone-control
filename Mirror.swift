@@ -182,11 +182,56 @@ final class Mirror {
 
         window = win
         layer = display
+
+        // The close button only hides the window (it's kept for reuse), so the
+        // overlay has to come off here: otherwise its pad stays registered with
+        // PhoneLock, with any try in flight still pending, behind a hidden window.
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification,
+                                               object: win, queue: .main) { [weak self] _ in
+            self?.hideLockOverlay()
+        }
+
+        // The lock screen captures as black, so the pad covers it instead.
+        // Ask for the current state in case the phone locked before we opened.
+        if PhoneLock.shared.locked { showLockOverlay() }
+        PhoneLock.shared.query()
+    }
+
+    // MARK: - Lock overlay
+
+    private var lockOverlay: LockOverlayView?
+
+    /// While the phone is locked the mirror shows the unlock pad on top, and
+    /// clicks go to the pad rather than to the phone. No-op without a window.
+    func setLockOverlay(_ on: Bool) {
+        DispatchQueue.main.async {
+            if on { self.showLockOverlay() } else { self.hideLockOverlay() }
+        }
+    }
+
+    private func showLockOverlay() {
+        // Not into a mirror that was closed (hidden, kept for reuse).
+        guard lockOverlay == nil, let view = contentView, let w = view.window,
+              w.isVisible || w.isMiniaturized else { return }
+        let o = LockOverlayView(frame: view.bounds)
+        o.autoresizingMask = [.width, .height]
+        view.addSubview(o)
+        lockOverlay = o
+        view.window?.makeFirstResponder(o)   // keys must not reach the phone either
+    }
+
+    private func hideLockOverlay() {
+        guard let o = lockOverlay else { return }
+        o.removeFromSuperview()
+        lockOverlay = nil
+        if let v = contentView { v.window?.makeFirstResponder(v) }
     }
 
     func close() {
         DispatchQueue.main.async {
             self.window?.orderOut(nil)
+            self.lockOverlay?.removeFromSuperview()
+            self.lockOverlay = nil
             self.window = nil
             self.contentView = nil
             self.layer = nil

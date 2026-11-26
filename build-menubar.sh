@@ -15,7 +15,8 @@ cp "$HERE/Mirror.swift" "$BUILD_TMP/Mirror.swift"
 cp "$HERE/Dial.swift" "$BUILD_TMP/Dial.swift"
 cp "$HERE/Cast.swift" "$BUILD_TMP/Cast.swift"
 cp "$HERE/Notify.swift" "$BUILD_TMP/Notify.swift"
-swiftc -O -o "$HERE/PhoneControl" "$BUILD_TMP/main.swift" "$BUILD_TMP/Trackpad.swift" "$BUILD_TMP/Surface.swift" "$BUILD_TMP/Mirror.swift" "$BUILD_TMP/Dial.swift" "$BUILD_TMP/Cast.swift" "$BUILD_TMP/Notify.swift" -framework Cocoa -framework AVFoundation -framework CoreAudio -framework ScreenCaptureKit -framework VideoToolbox
+cp "$HERE/Unlock.swift" "$BUILD_TMP/Unlock.swift"
+swiftc -O -o "$HERE/PhoneControl" "$BUILD_TMP/main.swift" "$BUILD_TMP/Trackpad.swift" "$BUILD_TMP/Surface.swift" "$BUILD_TMP/Mirror.swift" "$BUILD_TMP/Dial.swift" "$BUILD_TMP/Cast.swift" "$BUILD_TMP/Notify.swift" "$BUILD_TMP/Unlock.swift" -framework Cocoa -framework AVFoundation -framework CoreAudio -framework ScreenCaptureKit -framework VideoToolbox
 rm -rf "$BUILD_TMP"
 
 rm -rf "$APP"

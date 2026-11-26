@@ -491,6 +491,9 @@ public class MainActivity extends Activity {
             ui(() -> { if (clipText != null) clipText.setText(text.isEmpty() ? "—" : text); });
         } else if (line.equals("KEYFRAME")) {
             ScreenCaptureService.requestKeyframe();
+        } else if (line.startsWith("UNLOCK ") || line.equals("PATPROBE") || line.equals("LOCKQ")) {
+            // Lock-screen verbs belong to TouchService (its own Link listener).
+            // Never echo or log these lines: UNLOCK carries the user's pattern/PIN.
         } else {
             handleTouch(line);
         }
@@ -506,6 +509,7 @@ public class MainActivity extends Activity {
     private void handleTouch(String line) {
         TouchService t = TouchService.get();
         String[] f = line.split(" ");
+        // UNLOCK / PATPROBE / LOCKQ are not touch verbs, so they stop here too.
         if (f.length == 0 || !TOUCH_VERBS.contains(f[0])) return;
 
         if (t == null) {

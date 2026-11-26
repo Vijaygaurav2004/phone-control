@@ -466,7 +466,10 @@ final class CommandServer {
                 switch state {
                 case .failed, .cancelled:
                     Cast.shared.stop()
-                    if self?.client === conn { PhoneNotifs.shared.appActive = false }
+                    if self?.client === conn {
+                        PhoneNotifs.shared.appActive = false
+                        PhoneLock.shared.linkDropped()
+                    }
                 default: break
                 }
             }
@@ -553,6 +556,9 @@ final class CommandServer {
 
     private func run(command line: String) {
         if PhoneNotifs.shared.handle(line: line) { return }
+        // Lock state and unlock results are status lines, not input: they need
+        // no Accessibility, so they go before the trust gate below.
+        if PhoneLock.shared.handle(line: line) { return }
         // Typed text first, by bytes: splitting on " " works on grapheme
         // clusters, and a space followed by a combining mark (Indic vowel signs,
         // emoji skin tones, accents) is ONE cluster — the text would vanish.

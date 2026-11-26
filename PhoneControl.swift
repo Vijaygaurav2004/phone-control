@@ -686,7 +686,10 @@ final class Controller: NSObject, NSMenuDelegate, UNUserNotificationCenterDelega
         menu.addItem(.separator())
 
         menu.addItem(entry("Lock Phone", "l", #selector(lock)))
-        menu.addItem(entry("Unlock Phone", "u", #selector(unlock)))
+        // Draw your pattern / type your PIN here; Touch Remote enters it on the
+        // phone. Works without adb, so it is never greyed out (not in adbOnlyTitles).
+        menu.addItem(entry("Unlock with Pattern\u{2026}", "u", #selector(unlockFromMac)))
+        menu.addItem(entry("Unlock Phone", "", #selector(unlock)))
         menu.addItem(entry("Wake Screen", "w", #selector(wake)))
         menu.addItem(.separator())
 
@@ -1054,6 +1057,8 @@ final class Controller: NSObject, NSMenuDelegate, UNUserNotificationCenterDelega
             }
         }
     }
+
+    @objc func unlockFromMac() { UnlockPanel.shared.show() }
 
     @objc func mirror() { sh("/usr/bin/open", [mirrorApp], timeout: 5) }
 
